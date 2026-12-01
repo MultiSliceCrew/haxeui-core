@@ -957,9 +957,18 @@ class DropDownEvents extends ButtonEvents {
         if (searchTerm.length == 0) {
             _dropdown.dataSource.clearFilter();
         } else {
+            var words = [for (word in searchTerm.toLowerCase().split(" ")) if (word.length > 0) word];
             _dropdown.dataSource.filter(function(index, data) {
-                var v = data.text;
-                return Std.string(v).toLowerCase().indexOf(searchTerm.toLowerCase()) > -1;
+                var haystack = Std.string(data.text).toLowerCase();
+                if (data.id != null) {
+                    haystack += " " + Std.string(data.id).toLowerCase();
+                }
+                for (word in words) {
+                    if (haystack.indexOf(word) == -1) {
+                        return false;
+                    }
+                }
+                return true;
             });
         }
 

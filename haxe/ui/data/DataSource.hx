@@ -272,6 +272,70 @@ class DataSource<T> {
         return null;
     }
 
+    public function addAll(items:Array<T>):Void {
+        if (items == null || items.length == 0) {
+            return;
+        }
+        batch(function() {
+            for (item in items) {
+                add(item);
+            }
+        });
+    }
+
+    public function move(fromIndex:Int, toIndex:Int):Bool {
+        if (isFiltered || fromIndex < 0 || fromIndex >= size || toIndex < 0 || toIndex >= size || fromIndex == toIndex) {
+            return false;
+        }
+        var item = handleGetItem(fromIndex);
+        batch(function() {
+            handleRemoveItem(item);
+            handleInsert(toIndex, item);
+        });
+        return true;
+    }
+
+    public function find(fn:T->Bool):Null<T> {
+        var index = findIndex(fn);
+        return index == -1 ? null : get(index);
+    }
+
+    public function findIndex(fn:T->Bool):Int {
+        for (i in 0...size) {
+            if (fn(get(i)) == true) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    public function exists(fn:T->Bool):Bool {
+        return findIndex(fn) != -1;
+    }
+
+    public function toArray():Array<T> {
+        return [for (i in 0...size) get(i)];
+    }
+
+    public function forEach(fn:Int->T->Void):Void {
+        for (i in 0...size) {
+            fn(i, get(i));
+        }
+    }
+
+    public function batch(fn:Void->Void):Void {
+        var original = _allowCallbacks;
+        _allowCallbacks = false;
+        try {
+            fn();
+        } catch (e:Dynamic) {
+            _allowCallbacks = original;
+            throw e;
+        }
+        _allowCallbacks = original;
+        handleChanged();
+    }
+
     public function clone():DataSource<T> {
         var c:DataSource<T> = new DataSource<T>();
         return c;
