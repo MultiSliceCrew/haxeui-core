@@ -1481,11 +1481,24 @@ class ComponentBase extends ComponentSurface implements IClonable<ComponentBase>
         }
     }
 
+    @:noCompletion
+    private function isBackendDestroyed():Bool {
+        #if haxeui_flixel
+        return @:privateAccess (cast this : haxe.ui.backend.ComponentImpl)._destroyed;
+        #else
+        return false;
+        #end
+    }
+
     /**
      This method validates the tasks pending in the component.
     **/
     @:dox(group = "Invalidation related properties and methods")
     public function validateComponent(nextFrame:Bool = true) {
+        if (isBackendDestroyed()) {
+            _isDisposed = true;
+            return;
+        }
         if (_componentReady == false ||
             _isDisposed == true ||      //we don't want to validate disposed components, but they may have been left in the queue.
             _isValidating == true ||    //we were already validating, the existing validation will continue.

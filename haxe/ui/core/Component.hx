@@ -2074,7 +2074,7 @@ class Component extends ComponentImpl
 
     @:dox(group = "Internal")
     public function updateComponentDisplay() {
-        if (componentWidth == null || componentHeight == null) {
+        if (componentWidth == null || componentHeight == null || isBackendDestroyed()) {
             return;
         }
 
