@@ -3,6 +3,7 @@ package haxe.ui.backend;
 import haxe.io.Bytes;
 import haxe.ui.core.Component;
 import haxe.ui.graphics.DrawCommand;
+import haxe.ui.graphics.GradientType;
 import haxe.ui.util.Color;
 import haxe.ui.util.Variant;
 
@@ -10,6 +11,7 @@ import haxe.ui.util.Variant;
 class ComponentGraphicsBase {
     private var _component:Component;
     private var _drawCommands:Array<DrawCommand> = [];
+    private var _composing:Bool = false;
     
     public function new(component:Component) {
         _component = component;
@@ -72,7 +74,126 @@ class ComponentGraphicsBase {
         addDrawCommand(ClosePath);
     }
     
+    public function ellipse(x:Float, y:Float, width:Float, height:Float) {
+        addDrawCommand(Ellipse(x, y, width, height));
+        if (!hasNativeShapes()) {
+            compose(function() {
+                var k = 0.5522848;
+                var rx = width / 2;
+                var ry = height / 2;
+                var cx = x + rx;
+                var cy = y + ry;
+                beginPath();
+                moveTo(cx + rx, cy);
+                cubicCurveTo(cx + rx, cy + ry * k, cx + rx * k, cy + ry, cx, cy + ry);
+                cubicCurveTo(cx - rx * k, cy + ry, cx - rx, cy + ry * k, cx - rx, cy);
+                cubicCurveTo(cx - rx, cy - ry * k, cx - rx * k, cy - ry, cx, cy - ry);
+                cubicCurveTo(cx + rx * k, cy - ry, cx + rx, cy - ry * k, cx + rx, cy);
+                closePath();
+            });
+        }
+    }
+
+    public function roundedRectangle(x:Float, y:Float, width:Float, height:Float, radius:Float) {
+        addDrawCommand(RoundedRectangle(x, y, width, height, radius));
+        if (!hasNativeShapes()) {
+            compose(function() {
+                var r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
+                beginPath();
+                moveTo(x + r, y);
+                lineTo(x + width - r, y);
+                curveTo(x + width, y, x + width, y + r);
+                lineTo(x + width, y + height - r);
+                curveTo(x + width, y + height, x + width - r, y + height);
+                lineTo(x + r, y + height);
+                curveTo(x, y + height, x, y + height - r);
+                lineTo(x, y + r);
+                curveTo(x, y, x + r, y);
+                closePath();
+            });
+        }
+    }
+
+    public function polygon(points:Array<Float>) {
+        addDrawCommand(Polygon(points.copy()));
+        if (!hasNativeShapes() && points.length >= 4) {
+            compose(function() {
+                beginPath();
+                moveTo(points[0], points[1]);
+                var i = 2;
+                while (i + 1 < points.length) {
+                    lineTo(points[i], points[i + 1]);
+                    i += 2;
+                }
+                lineTo(points[0], points[1]);
+                closePath();
+            });
+        }
+    }
+
+    public function arc(x:Float, y:Float, radius:Float, startAngle:Float, endAngle:Float) {
+        addDrawCommand(Arc(x, y, radius, startAngle, endAngle));
+        if (!hasNativeShapes()) {
+            compose(function() {
+                var points = arcPoints(x, y, radius, startAngle, endAngle);
+                moveTo(points[0], points[1]);
+                var i = 2;
+                while (i + 1 < points.length) {
+                    lineTo(points[i], points[i + 1]);
+                    i += 2;
+                }
+            });
+        }
+    }
+
+    public function gradientStyle(type:GradientType, colors:Array<Color>, alphas:Array<Float> = null, ratios:Array<Float> = null, angle:Float = 0) {
+        if (alphas == null) {
+            alphas = [for (_ in colors) 1.0];
+        }
+        if (ratios == null) {
+            ratios = [for (i in 0...colors.length) colors.length > 1 ? i / (colors.length - 1) : 0];
+        }
+        addDrawCommand(GradientStyle(type, colors.copy(), alphas.copy(), ratios.copy(), angle));
+        if (!hasNativeShapes() && colors.length > 0) {
+            compose(function() {
+                fillStyle(colors[0], alphas[0]);
+            });
+        }
+    }
+
+    public function text(text:String, x:Float, y:Float, color:Color = 0x000000, size:Float = 13) {
+        addDrawCommand(Text(text, x, y, color, size));
+    }
+
+    private function hasNativeShapes():Bool {
+        return false;
+    }
+
+    private function compose(fn:Void->Void) {
+        var original = _composing;
+        _composing = true;
+        fn();
+        _composing = original;
+    }
+
+    private function arcPoints(x:Float, y:Float, radius:Float, startAngle:Float, endAngle:Float):Array<Float> {
+        var start = startAngle * Math.PI / 180;
+        var end = endAngle * Math.PI / 180;
+        var span = end - start;
+        var segments = Std.int(Math.max(2, Math.min(256, Math.ceil(Math.abs(span) * Math.max(radius, 1) / 6))));
+        var points:Array<Float> = [];
+        for (i in 0...segments + 1) {
+            var angle = start + span * i / segments;
+            points.push(x + Math.cos(angle) * radius);
+            points.push(y + Math.sin(angle) * radius);
+        }
+        return points;
+    }
+
     private function addDrawCommand(command:DrawCommand) {
+        if (_composing) {
+            return;
+        }
         _drawCommands.push(command);
     }
 
@@ -118,6 +239,18 @@ class ComponentGraphicsBase {
                     beginPath();
                 case ClosePath:
                     closePath();
+                case Ellipse(x, y, width, height):
+                    ellipse(x, y, width, height);
+                case RoundedRectangle(x, y, width, height, radius):
+                    roundedRectangle(x, y, width, height, radius);
+                case Polygon(points):
+                    polygon(points);
+                case Arc(x, y, radius, startAngle, endAngle):
+                    arc(x, y, radius, startAngle, endAngle);
+                case GradientStyle(type, colors, alphas, ratios, angle):
+                    gradientStyle(type, colors, alphas, ratios, angle);
+                case Text(text, x, y, color, size):
+                    this.text(text, x, y, color, size);
             }
         }
     }

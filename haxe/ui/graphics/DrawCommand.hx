@@ -19,4 +19,10 @@ enum DrawCommand {
     Image(resource:Variant, x:Float, y:Float, width:Float, height:Float);
     BeginPath;
     ClosePath;
+    Ellipse(x:Float, y:Float, width:Float, height:Float);
+    RoundedRectangle(x:Float, y:Float, width:Float, height:Float, radius:Float);
+    Polygon(points:Array<Float>);
+    Arc(x:Float, y:Float, radius:Float, startAngle:Float, endAngle:Float);
+    GradientStyle(type:GradientType, colors:Array<Color>, alphas:Array<Float>, ratios:Array<Float>, angle:Float);
+    Text(text:String, x:Float, y:Float, color:Color, size:Float);
 }
