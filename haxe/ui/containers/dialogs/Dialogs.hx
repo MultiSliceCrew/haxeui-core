@@ -78,6 +78,44 @@ class Dialogs {
         return messageBox;
     }
 
+    public static function confirm(message:String, title:String = null, onYes:Void->Void = null, onNo:Void->Void = null):Dialog {
+        return messageBox(message, title, MessageBoxType.TYPE_YESNO, true, function(button:DialogButton) {
+            if (button == DialogButton.YES) {
+                if (onYes != null) {
+                    onYes();
+                }
+            } else if (onNo != null) {
+                onNo();
+            }
+        });
+    }
+
+    public static function prompt(message:String, title:String = null, defaultText:String = "", callback:String->Void = null, placeholder:String = null):Dialog {
+        var box = new haxe.ui.containers.VBox();
+        box.percentWidth = 100;
+        var label = new haxe.ui.components.Label();
+        label.text = message;
+        label.percentWidth = 100;
+        box.addComponent(label);
+        var input = new haxe.ui.components.TextField();
+        input.percentWidth = 100;
+        input.width = 280;
+        input.text = defaultText == null ? "" : defaultText;
+        if (placeholder != null) {
+            input.placeholder = placeholder;
+        }
+        box.addComponent(input);
+        var result = dialog(box, title, DialogButton.OK | DialogButton.CANCEL, true, function(button:DialogButton) {
+            if (button == DialogButton.OK && callback != null) {
+                callback(input.text == null ? "" : input.text);
+            }
+        });
+        haxe.ui.Toolkit.callLater(function() {
+            input.focus = true;
+        });
+        return result;
+    }
+
     public static function dialog(contents:Component, title:String = null, buttons:DialogButton = null, modal:Bool = true, callback:DialogButton->Void = null):Dialog {
         var dialog = new Dialog();
         dialog.modal = modal;
