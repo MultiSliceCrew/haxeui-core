@@ -105,6 +105,36 @@ class NotificationManager extends EventDispatcher<NotificationEvent> {
     }
 
     private var _removeQueue:Array<Notification> = [];
+    public function info(body:String, title:String = null, expiryMs:Int = -1):Notification {
+        return show(body, title, NotificationType.Info, expiryMs);
+    }
+
+    public function success(body:String, title:String = null, expiryMs:Int = -1):Notification {
+        return show(body, title, NotificationType.Success, expiryMs);
+    }
+
+    public function warning(body:String, title:String = null, expiryMs:Int = -1):Notification {
+        return show(body, title, NotificationType.Warning, expiryMs);
+    }
+
+    public function error(body:String, title:String = null, expiryMs:Int = -1):Notification {
+        return show(body, title, NotificationType.Error, expiryMs);
+    }
+
+    public function show(body:String, title:String = null, type:NotificationType = null, expiryMs:Int = -1):Notification {
+        var data:NotificationData = {body: body};
+        if (title != null) {
+            data.title = title;
+        }
+        if (type != null) {
+            data.type = type;
+        }
+        if (expiryMs >= 0) {
+            data.expiryMs = expiryMs;
+        }
+        return addNotification(data);
+    }
+
     public function removeNotification(notification:Notification) {
         if (_currentNotifications.indexOf(notification) == -1) {
             return;
