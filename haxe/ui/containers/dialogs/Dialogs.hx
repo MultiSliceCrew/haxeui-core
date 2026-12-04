@@ -116,6 +116,10 @@ class Dialogs {
         return result;
     }
 
+    public static function actionSheet(title:String, items:Array<ActionSheet.ActionSheetItem>, message:String = null, onCancel:Void->Void = null):ActionSheet {
+        return ActionSheet.open(title, items, message, onCancel);
+    }
+
     public static function dialog(contents:Component, title:String = null, buttons:DialogButton = null, modal:Bool = true, callback:DialogButton->Void = null):Dialog {
         var dialog = new Dialog();
         dialog.modal = modal;
