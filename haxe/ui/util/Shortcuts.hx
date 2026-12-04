@@ -197,6 +197,23 @@ class Shortcuts {
         return false;
     }
 
+    public function trigger(shortcut:String):Bool {
+        var combo = parse(shortcut);
+        if (combo == null || !enabled) {
+            return false;
+        }
+        for (b in _bindings) {
+            if (!b.enabled || (b.menuItem != null && b.menuItem.disabled)) {
+                continue;
+            }
+            if (matches(b.combo, combo.keyCode, combo.ctrl, combo.shift, combo.alt)) {
+                b.callback();
+                return true;
+            }
+        }
+        return false;
+    }
+
     public function handle(event:KeyboardEvent):Bool {
         return handleKey(event.keyCode, event.ctrlKey, event.shiftKey, event.altKey);
     }
