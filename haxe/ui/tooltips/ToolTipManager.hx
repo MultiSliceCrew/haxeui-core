@@ -263,11 +263,16 @@ class ToolTipManager {
             return;
         }
 
+        var options = _toolTipOptions.get(component);
+        if (options == null) {
+            stopCurrent();
+            return;
+        }
+
         createToolTip();
 
         _toolTip.hide();
 
-        var options = _toolTipOptions.get(component);
         var renderer = createToolTipRenderer(options);
         if (_toolTip.childComponents[0] != renderer) {
             if (_toolTip.childComponents.length > 0) {
