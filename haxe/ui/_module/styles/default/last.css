@@ -6,3 +6,7 @@
     border: 1px solid $accent-color;
 }
 
+
+.component.invalid {
+    border: 1px solid $error-border-color;
+}
