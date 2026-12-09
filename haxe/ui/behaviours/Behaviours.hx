@@ -132,6 +132,9 @@ class Behaviours {
     }
 
     public function find(id, create:Bool = true):Behaviour {
+        if (_instances == null || _registry == null) {
+            throw 'behaviour ${id} not found, component was disposed';
+        }
         var b = _instances.get(id);
         if (b == null && create == true) {
             var info = _registry.get(id);
@@ -212,6 +215,9 @@ class Behaviours {
     }
 
     public function setDynamic(id:String, value:Dynamic) {
+        if (_registry == null || _instances == null) {
+            return;
+        }
         lock();
 
         var b = find(id);
@@ -222,8 +228,10 @@ class Behaviours {
         }
 
         b.setDynamic(value);
-        var info = _registry.get(id);
-        info.isSet = true;
+        var info = _registry != null ? _registry.get(id) : null;
+        if (info != null) {
+            info.isSet = true;
+        }
 
         unlock();
 
@@ -231,6 +239,9 @@ class Behaviours {
     }
 
     public function set(id:String, value:Variant) {
+        if (_registry == null || _instances == null) {
+            return;
+        }
         lock();
 
         var b = find(id);
@@ -241,8 +252,10 @@ class Behaviours {
         }
 
         b.set(value);
-        var info = _registry.get(id);
-        info.isSet = true;
+        var info = _registry != null ? _registry.get(id) : null;
+        if (info != null) {
+            info.isSet = true;
+        }
 
         unlock();
 
@@ -301,6 +314,9 @@ class Behaviours {
     }
 
     public function get(id):Variant {
+        if (_registry == null || _instances == null) {
+            return null;
+        }
         lock();
 
         var b = find(id);

@@ -1708,6 +1708,9 @@ class Component extends ComponentImpl
             behaviours.ready();
             behaviours.update();
             Toolkit.callLater(function() {
+                if (_isDisposed || behaviours == null) {
+                    return;
+                }
                 invalidateComponentData();
                 invalidateComponentStyle();
 
