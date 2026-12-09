@@ -1947,6 +1947,9 @@ class Component extends ComponentImpl
      * Return true if the size has changed.
      */
     private override function validateComponentLayout():Bool {
+        if (layout == null) {
+            return false;
+        }
         layout.refresh();
 
         //TODO - Required. Something is wrong with the autosize order in the first place if we need to do that twice. Revision required for performance.
@@ -2098,6 +2101,9 @@ class Component extends ComponentImpl
      */
     private function validateComponentAutoSize():Bool {
         var invalidate:Bool = false;
+        if (layout == null) {
+            return false;
+        }
         if (autoWidth == true || autoHeight == true) {
             var s:Size = layout.calcAutoSize();
             if (autoWidth == true) {
