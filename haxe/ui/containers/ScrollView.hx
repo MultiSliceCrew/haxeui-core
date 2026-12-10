@@ -33,6 +33,8 @@ import haxe.ui.validation.InvalidationFlags;
 
 @:composite(ScrollViewEvents, ScrollViewBuilder, ScrollViewLayout)
 class ScrollView extends InteractiveComponent implements IScroller {
+    public static var dragThreshold:Float = 0;
+
     //***********************************************************************************************************
     // Public API
     //***********************************************************************************************************
@@ -956,12 +958,13 @@ class ScrollViewEvents extends haxe.ui.events.Events {
             if (c.hasTextInput() || (c is Scroll)) {
                 return;
             }
-            if ((c is haxe.ui.components.Button)) {
+            if ((c is haxe.ui.components.Button) && ScrollView.dragThreshold <= 0) {
                 return;
             }
         }
 
-        //event.cancel();
+        _pressPos = new Point(event.screenX, event.screenY);
+        _dragging = ScrollView.dragThreshold <= 0;
 
         _offset = new Point();
         if (hscroll != null) {
@@ -1001,7 +1004,32 @@ class ScrollViewEvents extends haxe.ui.events.Events {
 
     private var _movementThreshold:Int = 3;
     private var _lastMousePos:Point = null;
+    private var _pressPos:Point = null;
+    private var _dragging:Bool = true;
     private function onMouseMove(event:MouseEvent) {
+        if (!_dragging) {
+            var dx = event.screenX - _pressPos.x;
+            var dy = event.screenY - _pressPos.y;
+            if (dx * dx + dy * dy < ScrollView.dragThreshold * ScrollView.dragThreshold) {
+                return;
+            }
+            _dragging = true;
+            var hs:HorizontalScroll = _scrollview.findComponent(HorizontalScroll, false);
+            var vs:VerticalScroll = _scrollview.findComponent(VerticalScroll, false);
+            if (hs != null) {
+                _offset.x = hs.pos + event.screenX;
+            }
+            if (vs != null) {
+                _offset.y = vs.pos + event.screenY;
+            }
+            if (_inertia != null) {
+                _inertia.screen.x = event.screenX;
+                _inertia.screen.y = event.screenY;
+                _inertia.timestamp = haxe.Timer.stamp();
+            }
+            _lastMousePos = new Point(event.screenX, event.screenY);
+            pauseContainerEvents();
+        }
         event.cancel();
         var hscroll:HorizontalScroll = _scrollview.findComponent(HorizontalScroll, false);
         if (hscroll != null) {
@@ -1099,6 +1127,14 @@ class ScrollViewEvents extends haxe.ui.events.Events {
         Screen.instance.unregisterEvent(MouseEvent.MIDDLE_MOUSE_UP, onMouseUp);
         Screen.instance.unregisterEvent(MouseEvent.RIGHT_MOUSE_UP, onMouseUp);
         Screen.instance.unregisterEvent(MouseEvent.MOUSE_UP, onMouseUp);
+
+        if (!_dragging) {
+            _dragging = true;
+            _scrollview.removeClass(":down");
+            dispatch(new ScrollEvent(ScrollEvent.STOP));
+            Toolkit.callLater(resumeContainerEvents);
+            return;
+        }
 
         if (_scrollview.scrollMode == ScrollMode.INERTIAL) {
             var now = haxe.Timer.stamp();
