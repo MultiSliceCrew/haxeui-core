@@ -384,7 +384,10 @@ class MenuEvents extends haxe.ui.events.Events {
         hideCurrentSubMenu();
     }
 
+    private var _shownTime:Float = 0;
+
     private function onShown(event:UIEvent) {
+        _shownTime = haxe.Timer.stamp();
         addScreenMouseDown();
     }
 
@@ -424,6 +427,9 @@ class MenuEvents extends haxe.ui.events.Events {
     }
     
     private function onScreenMouseDown(event:MouseEvent) {
+        if (event.touchEvent == true && haxe.Timer.stamp() - _shownTime < 0.25) {
+            return;
+        }
         var close:Bool = true;
         if (_menu.hitTest(event.screenX, event.screenY)) {
             close = false;

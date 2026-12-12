@@ -789,7 +789,9 @@ class ButtonEvents extends haxe.ui.events.Events {
         if (_button.selected == false) {
             _button.removeClass(":down", true, recursiveStyling);
         }
-        if (_button.hitTest(event.screenX, event.screenY)) {
+        if (event.touchEvent == true) {
+            _button.removeClass(":hover", true, recursiveStyling);
+        } else if (_button.hitTest(event.screenX, event.screenY)) {
             _button.addClass(":hover", true, recursiveStyling);
         }
     }

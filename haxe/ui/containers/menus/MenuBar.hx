@@ -53,6 +53,10 @@ private class Events extends haxe.ui.events.Events {
     private var _menubar:MenuBar;
     private var _currentMenu:Menu;
     private var _currentButton:Button;
+    private var _lastToggleButton:Button = null;
+    private var _lastToggleTime:Float = 0;
+
+    private static inline var TOUCH_REPEAT_SECONDS:Float = 0.4;
 
     public function new(menubar:MenuBar) {
         super(menubar);
@@ -99,10 +103,32 @@ private class Events extends haxe.ui.events.Events {
             return;
         }
         
+        var now = haxe.Timer.stamp();
+        if (event.touchEvent == true && target == _lastToggleButton && now - _lastToggleTime < TOUCH_REPEAT_SECONDS) {
+            target.selected = (_currentButton == target && _currentMenu != null);
+            clearTouchStyles(target);
+            return;
+        }
+        _lastToggleButton = target;
+        _lastToggleTime = now;
+
         if (target.selected == true) {
             showMenu(index);
         } else if (_currentButton != null) {
             hideCurrentMenu();
+        }
+        if (event.touchEvent == true) {
+            clearTouchStyles(target);
+        }
+    }
+
+    private function clearTouchStyles(button:Button) {
+        if (button == null) {
+            return;
+        }
+        button.removeClass(":hover", true, true);
+        if (button.selected != true) {
+            button.removeClass(":down", true, true);
         }
     }
 
@@ -250,6 +276,9 @@ private class Events extends haxe.ui.events.Events {
             _currentMenu.unregisterEvent(MenuEvent.MENU_SELECTED, onMenuSelected);
             _currentMenu.hide();
             _currentButton.selected = false;
+            if (haxe.ui.core.Platform.instance.isMobile) {
+                clearTouchStyles(_currentButton);
+            }
             _currentButton = null;
             _currentMenu = null;
         }
