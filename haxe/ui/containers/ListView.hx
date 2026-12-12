@@ -463,8 +463,12 @@ private class DataSourceBehaviour extends DataBehaviour {
     }
     
     private function dispatchChanged() {
+        var component = _component;
         Toolkit.callLater(function() {
-            _component.dispatch(new UIEvent(UIEvent.PROPERTY_CHANGE, false, "dataSource"));
+            if (component == null || @:privateAccess component._isDisposed) {
+                return;
+            }
+            component.dispatch(new UIEvent(UIEvent.PROPERTY_CHANGE, false, "dataSource"));
         });
     }
 }
