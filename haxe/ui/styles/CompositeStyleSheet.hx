@@ -132,14 +132,18 @@ class CompositeStyleSheet {
     }
     
     public function buildStyleFor(c:Component):Style {
-        var style:Style = {};
-
+        _matched.resize(0);
         for (s in _styleSheets) {
-            style = s.buildStyleFor(c, style);
+            s.prepareRules();
         }
-
-        return style;
+        StyleTokens.readAncestors(c);
+        for (s in _styleSheets) {
+            s.collectRulesFor(c, _matched);
+        }
+        return StyleCache.build(_matched);
     }
+
+    private var _matched:Array<RuleElement> = [];
 
     public function clear(styleSheetName:String) {
         var s = findStyleSheet(styleSheetName);

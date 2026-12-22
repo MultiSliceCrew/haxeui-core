@@ -12,6 +12,12 @@ class VerticalGridLayout extends Layout {
             if (props.exists("columns") && props.get("columns") != null) {
                 this.columns = props.get("columns");
             }
+            if (props.exists("min-column-width") && props.get("min-column-width") != null) {
+                this.minColumnWidth = props.get("min-column-width");
+            }
+            if (props.exists("max-columns") && props.get("max-columns") != null) {
+                this.maxColumns = props.get("max-columns");
+            }
         }
     }
 
@@ -30,6 +36,51 @@ class VerticalGridLayout extends Layout {
             _component.invalidateComponentLayout();
         }
         return value;
+    }
+
+    private var _minColumnWidth:Float = 0;
+    @:clonable public var minColumnWidth(get, set):Float;
+    private function get_minColumnWidth():Float {
+        return _minColumnWidth;
+    }
+    private function set_minColumnWidth(value:Float):Float {
+        if (_minColumnWidth == value) {
+            return value;
+        }
+
+        _minColumnWidth = value;
+        if (_component != null) {
+            _component.invalidateComponentLayout();
+        }
+        return value;
+    }
+
+    private var _maxColumns:Int = 0;
+    @:clonable public var maxColumns(get, set):Int;
+    private function get_maxColumns():Int {
+        return _maxColumns;
+    }
+    private function set_maxColumns(value:Int):Int {
+        if (_maxColumns == value) {
+            return value;
+        }
+
+        _maxColumns = value;
+        if (_component != null) {
+            _component.invalidateComponentLayout();
+        }
+        return value;
+    }
+
+    public override function refresh() {
+        if (_minColumnWidth > 0 && _component != null && _component.autoWidth == false && _component.componentWidth > 0) {
+            var count = Math.floor((_component.componentWidth - paddingLeft - paddingRight + horizontalSpacing) / (_minColumnWidth + horizontalSpacing));
+            if (_maxColumns > 0 && count > _maxColumns) {
+                count = _maxColumns;
+            }
+            _columns = count < 1 ? 1 : count;
+        }
+        super.refresh();
     }
 
     private override function get_usableSize():Size {

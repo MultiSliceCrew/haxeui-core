@@ -32,6 +32,13 @@ class Validator implements IValidator {
                 valid = validateString(stringValue);
             case TNull:
                 valid = validateString(null);
+            case TInt | TFloat:
+                valid = validateString(Std.string(component.value));
+            case TBool:
+                valid = validateString(component.value == true ? "true" : "");
+            case TClass(Array):
+                var list:Array<Dynamic> = component.value;
+                valid = validateString(list.join(","));
             case TObject:
                 valid = validateString(component.text);
             case TClass(Date):
@@ -41,7 +48,7 @@ class Validator implements IValidator {
                 }
                 valid = validateString(stringValue);
             case _:
-                trace("unsupported", Type.typeof(component.value), component.id, component.className, component.value);
+                valid = validateString(component.text);
         }
 
         if (valid == null) {

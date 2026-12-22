@@ -10,7 +10,7 @@ import haxe.ui.validation.InvalidationFlags;
  Class that represents a framework specific method to display an image inside a component
 **/
 class ImageDisplay extends ImageDisplayImpl {
-    private var _invalidationFlags:Map<String, Bool> = new Map<String, Bool>();
+    private var _invalidBits:Int = 0;
     private var _isAllInvalid:Bool = false;
     private var _isValidating:Bool = false;
 
@@ -115,14 +115,10 @@ class ImageDisplay extends ImageDisplayImpl {
         }
 
         if (flag == InvalidationFlags.ALL) {
-            for (value in _invalidationFlags) {
-                return true;
-            }
-
-            return false;
+            return _invalidBits != 0;
         }
 
-        return _invalidationFlags.exists(flag);
+        return (_invalidBits & InvalidationFlags.bitOf(flag)) != 0;
     }
 
     public function invalidateComponent(flag:String = InvalidationFlags.ALL) {
@@ -132,9 +128,12 @@ class ImageDisplay extends ImageDisplayImpl {
         if (flag == InvalidationFlags.ALL) {
             _isAllInvalid = true;
             parentComponent.invalidateComponent(InvalidationFlags.IMAGE_DISPLAY);
-        } else if (!_invalidationFlags.exists(flag)) {
-            _invalidationFlags.set(flag, true);
-            parentComponent.invalidateComponent(InvalidationFlags.IMAGE_DISPLAY);
+        } else {
+            var bit = InvalidationFlags.bitOf(flag);
+            if ((_invalidBits & bit) == 0) {
+                _invalidBits |= bit;
+                parentComponent.invalidateComponent(InvalidationFlags.IMAGE_DISPLAY);
+            }
         }
     }
 
@@ -148,9 +147,7 @@ class ImageDisplay extends ImageDisplayImpl {
 
         handleValidate();
 
-        for (flag in _invalidationFlags.keys()) {
-            _invalidationFlags.remove(flag);
-        }
+        _invalidBits = 0;
 
         _isAllInvalid = false;
         _isValidating = false;

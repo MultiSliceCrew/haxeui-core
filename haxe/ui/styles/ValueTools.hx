@@ -431,8 +431,14 @@ class ValueTools {
                     case "ease-in-out":
                         return EasingFunction.EASE_IN_OUT;
                     case _:
-                        return null;
+                        return haxe.ui.util.CubicBezier.preset(v) == null ? null : (v : EasingFunction);
                 }
+            case Value.VCall("cubic-bezier", vl):
+                var numbers = [for (v in vl) float(v)];
+                if (numbers.length != 4 || numbers.indexOf(null) != -1) {
+                    return null;
+                }
+                return "cubic-bezier(" + numbers.join(", ") + ")";
             case _:
                 return null;
         }

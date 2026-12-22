@@ -21,6 +21,7 @@ class StyleLookupMap {
     
     public function set(name:String, value:Variant) {
         _valueMap.set(name, value);
+        StyleCache.clear();
     }
     
     public function get(name:String):Variant {
@@ -29,5 +30,6 @@ class StyleLookupMap {
     
     public function remove(name:String) {
         _valueMap.remove(name);
+        StyleCache.clear();
     }
 }

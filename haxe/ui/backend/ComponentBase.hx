@@ -107,6 +107,7 @@ class ComponentBase extends ComponentSurface implements IClonable<ComponentBase>
     private function set_id(value:String):String {
         if (_id != value) {
             _id = value;
+            @:privateAccess (cast this : Component).classesChanged();
             //invalidate(InvalidationFlags.STYLE);
             //invalidateDisplay();
         }
@@ -1333,8 +1334,8 @@ class ComponentBase extends ComponentSurface implements IClonable<ComponentBase>
     //***********************************************************************************************************
     // Validation
     //***********************************************************************************************************
-    @:noCompletion private var _invalidationFlags:Map<String, Bool> = new Map<String, Bool>();
-    @:noCompletion private var _delayedInvalidationFlags:Map<String, Bool> = new Map<String, Bool>();
+    @:noCompletion private var _invalidBits:Int = 0;
+    @:noCompletion private var _delayedInvalidBits:Int = 0;
     @:noCompletion private var _isAllInvalid:Bool = false;
     @:noCompletion private var _isValidating:Bool = false;
     @:noCompletion private var _isInitialized:Bool = false;
@@ -1367,14 +1368,10 @@ class ComponentBase extends ComponentSurface implements IClonable<ComponentBase>
         }
 
         if (flag == InvalidationFlags.ALL) {
-            for (value in _invalidationFlags) {
-                return true;
-            }
-
-            return false;
+            return _invalidBits != 0;
         }
 
-        return _invalidationFlags.exists(flag);
+        return (_invalidBits & InvalidationFlags.bitOf(flag)) != 0;
     }
 
     /**
@@ -1386,27 +1383,16 @@ class ComponentBase extends ComponentSurface implements IClonable<ComponentBase>
             return;     //it should be added into the queue later
         }
 
-        var isAlreadyInvalid:Bool = isComponentInvalid(flag);
-        var isAlreadyDelayedInvalid:Bool = false;
+        var bit = InvalidationFlags.bitOf(flag);
+        var isAll = (flag == InvalidationFlags.ALL);
+        var isAlreadyInvalid:Bool = _isAllInvalid || (isAll ? _invalidBits != 0 : (_invalidBits & bit) != 0);
+        var isAlreadyDelayedInvalid:Bool = _isValidating && _delayedInvalidBits != 0;
         if (_isValidating == true) {
-            for (value in _delayedInvalidationFlags) {
-                isAlreadyDelayedInvalid = true;
-                break;
-            }
-        }
-
-        if (flag == InvalidationFlags.ALL) {
-            if (_isValidating == true) {
-                _delayedInvalidationFlags.set(InvalidationFlags.ALL, true);
-            } else {
-                _isAllInvalid = true;
-            }
+            _delayedInvalidBits |= bit;
+        } else if (isAll) {
+            _isAllInvalid = true;
         } else {
-            if (_isValidating == true) {
-                _delayedInvalidationFlags.set(flag, true);
-            } else if (flag != InvalidationFlags.ALL && !_invalidationFlags.exists(flag)) {
-                _invalidationFlags.set(flag, true);
-            }
+            _invalidBits |= bit;
         }
 
         if (_isValidating == true) {
@@ -1524,26 +1510,10 @@ class ComponentBase extends ComponentSurface implements IClonable<ComponentBase>
         validateComponentInternal(nextFrame);
         validateInitialSize(isInitialized);
 
-        #if (haxe_ver < 4)
-        _invalidationFlags = new Map<String, Bool>();
-        #else
-        _invalidationFlags.clear();
-        #end
-
-        _isAllInvalid = false;
-
-        for (flag in _delayedInvalidationFlags.keys()) {
-            if (flag == InvalidationFlags.ALL) {
-                _isAllInvalid = true;
-            } else {
-                _invalidationFlags.set(flag, true);
-            }
-        }
-        #if (haxe_ver < 4)
-        _delayedInvalidationFlags = new Map<String, Bool>();
-        #else
-        _delayedInvalidationFlags.clear();
-        #end
+        var allBit = InvalidationFlags.bitOf(InvalidationFlags.ALL);
+        _isAllInvalid = (_delayedInvalidBits & allBit) != 0;
+        _invalidBits = _delayedInvalidBits & ~allBit;
+        _delayedInvalidBits = 0;
 
         _isValidating = false;
     }
@@ -1590,14 +1560,16 @@ class ComponentBase extends ComponentSurface implements IClonable<ComponentBase>
     }
 
     private function validateComponentInternal(nextFrame:Bool = true) {
-        var dataInvalid = isComponentInvalid(InvalidationFlags.DATA);
-        var styleInvalid = isComponentInvalid(InvalidationFlags.STYLE);
-        var textDisplayInvalid = isComponentInvalid(InvalidationFlags.TEXT_DISPLAY) && hasTextDisplay();
-        var textInputInvalid = isComponentInvalid(InvalidationFlags.TEXT_INPUT) && hasTextInput();
-        var imageDisplayInvalid = isComponentInvalid(InvalidationFlags.IMAGE_DISPLAY) && hasImageDisplay();
-        var positionInvalid = isComponentInvalid(InvalidationFlags.POSITION);
-        var displayInvalid = isComponentInvalid(InvalidationFlags.DISPLAY);
-        var layoutInvalid = isComponentInvalid(InvalidationFlags.LAYOUT) && _layoutLocked == false;
+        var all = _isAllInvalid;
+        var bits = _invalidBits;
+        var dataInvalid = all || (bits & InvalidationFlags.bitOf(InvalidationFlags.DATA)) != 0;
+        var styleInvalid = all || (bits & InvalidationFlags.bitOf(InvalidationFlags.STYLE)) != 0;
+        var textDisplayInvalid = (all || (bits & InvalidationFlags.bitOf(InvalidationFlags.TEXT_DISPLAY)) != 0) && hasTextDisplay();
+        var textInputInvalid = (all || (bits & InvalidationFlags.bitOf(InvalidationFlags.TEXT_INPUT)) != 0) && hasTextInput();
+        var imageDisplayInvalid = (all || (bits & InvalidationFlags.bitOf(InvalidationFlags.IMAGE_DISPLAY)) != 0) && hasImageDisplay();
+        var positionInvalid = all || (bits & InvalidationFlags.bitOf(InvalidationFlags.POSITION)) != 0;
+        var displayInvalid = all || (bits & InvalidationFlags.bitOf(InvalidationFlags.DISPLAY)) != 0;
+        var layoutInvalid = (all || (bits & InvalidationFlags.bitOf(InvalidationFlags.LAYOUT)) != 0) && _layoutLocked == false;
 
         if (dataInvalid) {
             validateComponentData();

@@ -79,9 +79,29 @@ class FocusManager extends FocusManagerImpl {
     }
 
     private function hasFocusableItem(view:Component):Bool {
-        var list = [];
-        buildFocusableList(view, list);
-        return list.length != 0;
+        if (!enabled || view == null || view.hidden == true) {
+            return false;
+        }
+        return findFocusableItem(view);
+    }
+
+    @:access(haxe.ui.core.Component)
+    private function findFocusableItem(c:Component):Bool {
+        if (c._isDisposed == true || c._hidden == true) {
+            return false;
+        }
+        if ((c is IFocusable)) {
+            var f:IFocusable = cast c;
+            if (f.allowFocus == true && f.disabled == false) {
+                return true;
+            }
+        }
+        for (child in c.childComponents) {
+            if (findFocusableItem(child)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function focusOnFirstInteractive(view:Component) {
@@ -249,18 +269,18 @@ class FocusManager extends FocusManagerImpl {
     }
 
     private function buildFocusableList(c:Component, list:Array<IFocusable>, considerAutoFocus:Bool = false):IFocusable {
-        if (!enabled) {
+        if (!enabled || c == null || c.hidden == true) {
             return null;
         }
-        var currentFocus = null;
+        return collectFocusable(c, list, considerAutoFocus);
+    }
 
-        if (c == null || @:privateAccess c._isDisposed == true) {
+    @:access(haxe.ui.core.Component)
+    private function collectFocusable(c:Component, list:Array<IFocusable>, considerAutoFocus:Bool):IFocusable {
+        if (c._isDisposed == true || c._hidden == true) {
             return null;
         }
-
-        if (c.hidden == true) {
-            return null;
-        }
+        var currentFocus:IFocusable = null;
 
         if ((c is IFocusable)) {
             var f:IFocusable = cast c;
@@ -277,18 +297,24 @@ class FocusManager extends FocusManagerImpl {
             }
         }
 
-        var childList = c.childComponents.copy();
-        childList.sort(function(c1, c2) {
-            return c1.componentTabIndex - c2.componentTabIndex;
-        });
+        var childList = c.childComponents;
+        for (i in 1...childList.length) {
+            if (childList[i].componentTabIndex != childList[0].componentTabIndex) {
+                childList = childList.copy();
+                haxe.ds.ArraySort.sort(childList, function(c1, c2) {
+                    return c1.componentTabIndex - c2.componentTabIndex;
+                });
+                break;
+            }
+        }
 
         for (child in childList) {
-            var f:IFocusable = buildFocusableList(child, list, considerAutoFocus);
+            var f:IFocusable = collectFocusable(child, list, considerAutoFocus);
             if (f != null) {
                 currentFocus = f;
             }
         }
-        return cast currentFocus;
+        return currentFocus;
     }
 
     private override function applyFocus(c:Component) {

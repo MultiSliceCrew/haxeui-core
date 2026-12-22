@@ -3,7 +3,13 @@ package haxe.ui.styles.elements;
 class SelectorPart {
     public var parent:SelectorPart = null;
 
-    public var pseudoClass:String = null;
+    public var pseudoClass(default, set):String = null;
+    private function set_pseudoClass(value:String):String {
+        pseudoClass = value;
+        pseudoClassName = value == null ? null : ":" + value;
+        return value;
+    }
+    public var pseudoClassName(default, null):String = null;
     public var className:String = null;
     public var id:String = null;
     public var nodeName:String = null;

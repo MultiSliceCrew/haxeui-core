@@ -6,6 +6,23 @@
   <img src="https://raw.githubusercontent.com/haxeui/haxeui-core/master/.github/images/system.jpg"/>
 </p>
 
+## MultiSliceCrew fork
+
+This fork adds the following to HaxeUI:
+
+| | |
+| --- | --- |
+| `<search-field searchTarget="songList" />` | A text field that waits for the user to stop typing (`searchDelay`), has a button to clear it and filters the list, table or dropdown with that id. Every word has to be in the item, in any order. `searchFields="name,artist"` limits where it looks, and `onSearch` gets the text. |
+| `<key-field shortcut="Ctrl+S" />` | Picks a key or a shortcut by pressing it, in the same text that `Shortcuts` reads. Escape cancels and Backspace takes it off. `allowModifiers` and `allowEmpty` change what it takes. |
+| `<vector-field axes="W,H" linked="true" vector="640,480" />` | Two or more numbers side by side. Dragging a label sideways changes its number, and `linked` keeps the proportion. `getAxis`, `setAxis`, `getValues` and `setValues` read and change them. |
+| `<curve-editor curve="ease-out-back" />` | Edits an easing curve by dragging its points. `bezier.evaluate(time)` animates with it, `previewTime` shows a dot on the curve, `snap` sticks to a grid and `overshoot` sets how far it can go. |
+| `<toolbar>` | A row of buttons that always fits: what does not fit moves to a menu behind a `...` button. Components with the class `always-visible` stay. |
+| `<grid minColumnWidth="200" maxColumns="4">` | As many columns as fit, so the same layout works on a phone and on a big screen. In CSS, `layout-min-column-width` and `layout-max-columns`. |
+| `cubic-bezier(0.34, 1.56, 0.64, 1)` | Works in `animation-timing-function`, and so do names such as `ease-out-back` and `ease-in-out-expo`. `CubicBezier` has them for code. |
+| `<validator type="number" />`, `<validator type="number-range" min="1" max="10" />` | Check numbers in forms, with `wholeNumber` and `allowEmpty`. Validators also work on steppers, sliders and checkboxes. |
+
+Styles are cached and rules that can not match a component are skipped. `StyleCache.enabled = false` turns the cache off, and `RuleElement.directivesChanged()` has to be called after changing the `directives` of a rule by hand (`addDirective` does it).
+
 ## Installation
 Installation of the haxeui can be performed by using haxelib, you will need a the haxeui-core haxelib as well as a backend, for example: 
 ```

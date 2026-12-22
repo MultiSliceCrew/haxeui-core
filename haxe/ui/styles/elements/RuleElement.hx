@@ -1,6 +1,8 @@
 package haxe.ui.styles.elements;
 
 import haxe.ui.core.Component;
+import haxe.ui.styles.CssFunctions;
+import haxe.ui.styles.StyleCache;
 import haxe.ui.styles.Value;
 
 @:access(haxe.ui.core.Component)
@@ -22,6 +24,51 @@ class RuleElement {
     public function addDirective(directive:String, value:Value) {
         var d = new Directive(directive, value);
         processDirective(d);
+        directivesChanged();
+    }
+
+    private static var _nextUid:Int = 0;
+    private var uid:Int = _nextUid++;
+    private var _static:Null<Bool> = null;
+    private var tokens:Array<Int> = null;
+
+    public function directivesChanged() {
+        _static = null;
+        StyleCache.clear();
+    }
+
+    private function isStatic():Bool {
+        if (_static == null) {
+            _static = true;
+            for (key in directives.keys()) {
+                var d = directives.get(key);
+                if ((d is DirectiveExtension) || isStaticValue(d.value) == false) {
+                    _static = false;
+                    break;
+                }
+            }
+        }
+        return _static;
+    }
+
+    private static function isStaticValue(value:Value):Bool {
+        if (value == null) {
+            return true;
+        }
+        return switch (value) {
+            case VCall(f, vl): CssFunctions.isStatic(f) && allStatic(vl);
+            case VComposite(vl): allStatic(vl);
+            case _: true;
+        }
+    }
+
+    private static function allStatic(values:Array<Value>):Bool {
+        for (v in values) {
+            if (isStaticValue(v) == false) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public function match(d:Component):Bool {
@@ -46,8 +93,7 @@ class RuleElement {
         }
 
         if (c.pseudoClass != null) {
-            var pc = ":" + c.pseudoClass;
-            if (d.hasClass(pc) == false) {
+            if (d.hasClass(c.pseudoClassName) == false) {
                 return false;
             }
         }

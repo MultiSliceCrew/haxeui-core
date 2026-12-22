@@ -15,6 +15,7 @@ class DirectiveHandler {
     private static var _directiveHandlerInstances:Map<String, DirectiveHandler> = new Map<String, DirectiveHandler>();
     public static function registerDirectiveHandler(name:String, ctor:Void->DirectiveHandler) {
         _directiveHandlers.set(name, ctor);
+        StyleCache.clear();
     }
 
     public static inline function hasDirectiveHandler(name:String):Bool {

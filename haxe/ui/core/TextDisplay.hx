@@ -19,7 +19,7 @@ class TextDisplayData {
 **/
 class TextDisplay extends TextDisplayImpl implements IValidating {
 
-    private var _invalidationFlags:Map<String, Bool> = new Map<String, Bool>();
+    private var _invalidBits:Int = 0;
     private var _isAllInvalid:Bool = false;
     private var _isValidating:Bool = false;
 
@@ -250,23 +250,22 @@ class TextDisplay extends TextDisplayImpl implements IValidating {
         }
 
         if (flag == InvalidationFlags.ALL) {
-            for (value in _invalidationFlags) {
-                return true;
-            }
-
-            return false;
+            return _invalidBits != 0;
         }
 
-        return _invalidationFlags.exists(flag);
+        return (_invalidBits & InvalidationFlags.bitOf(flag)) != 0;
     }
 
     public function invalidateComponent(flag:String = InvalidationFlags.ALL) {
         if (flag == InvalidationFlags.ALL) {
             _isAllInvalid = true;
             parentComponent.invalidateComponent(InvalidationFlags.TEXT_DISPLAY);
-        } else if (!_invalidationFlags.exists(flag)) {
-            _invalidationFlags.set(flag, true);
-            parentComponent.invalidateComponent(InvalidationFlags.TEXT_DISPLAY);
+        } else {
+            var bit = InvalidationFlags.bitOf(flag);
+            if ((_invalidBits & bit) == 0) {
+                _invalidBits |= bit;
+                parentComponent.invalidateComponent(InvalidationFlags.TEXT_DISPLAY);
+            }
         }
     }
 
@@ -298,11 +297,7 @@ class TextDisplay extends TextDisplayImpl implements IValidating {
 
         validateComponentInternal();
 
-        #if (haxe_ver < 4)
-        _invalidationFlags = new Map<String, Bool>();
-        #else
-        _invalidationFlags.clear();
-        #end
+        _invalidBits = 0;
 
         _isAllInvalid = false;
         _isValidating = false;

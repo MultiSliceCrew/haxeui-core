@@ -196,6 +196,7 @@
             <style resource="haxeui-core/styles/default/progressbars.css" />
             <style resource="haxeui-core/styles/default/sliders.css" />
             <style resource="haxeui-core/styles/default/steppers.css" />
+            <style resource="haxeui-core/styles/default/fields.css" />
             <style resource="haxeui-core/styles/default/tabs.css" />
             <style resource="haxeui-core/styles/default/listview.css" />
             <style resource="haxeui-core/styles/default/dropdowns.css" />
@@ -299,6 +300,8 @@
         <validator id="required" class="haxe.ui.validators.RequiredValidator" />
         <validator id="pattern" class="haxe.ui.validators.PatternValidator" />
         <validator id="email" class="haxe.ui.validators.EmailValidator" />
+        <validator id="number" class="haxe.ui.validators.NumberValidator" />
+        <validator id="number-range" class="haxe.ui.validators.NumberRangeValidator" />
     </validators>
 
     <loaders>

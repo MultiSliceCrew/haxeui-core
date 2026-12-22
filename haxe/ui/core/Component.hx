@@ -366,7 +366,7 @@ class Component extends ComponentImpl
             child.ready();
         }
 
-        assignPositionClasses();
+        updatePositionClasses(child);
         invalidateComponentLayout();
         if (disabled) {
             child.disabled = true;
@@ -446,7 +446,7 @@ class Component extends ComponentImpl
             child.ready();
         }
 
-        assignPositionClasses();
+        updatePositionClasses(child);
         invalidateComponentLayout();
         if (disabled) {
             child.disabled = true;
@@ -514,7 +514,7 @@ class Component extends ComponentImpl
         }
 
         handleRemoveComponent(child, dispose);
-        assignPositionClasses(invalidate);
+        updatePositionClasses(null, invalidate);
         if (_children != null && invalidate == true) {
             invalidateComponentLayout();
         }
@@ -650,7 +650,7 @@ class Component extends ComponentImpl
             child.unregisterEventsInternal();
         }
 
-        assignPositionClasses(invalidate);
+        updatePositionClasses(null, invalidate);
         if (invalidate == true) {
             invalidateComponentLayout();
         }
@@ -669,33 +669,72 @@ class Component extends ComponentImpl
     private function onComponentRemoved(child:Component) {
     }
 
-    private function assignPositionClasses(invalidate:Bool = true) {
-        var effectiveChildren = [];
-        for (c in childComponents) {
-            if (!c.includeInLayout || c.hidden) {
-                continue;
-            }
-            effectiveChildren.push(c);
-        }
+    private var _positionMarked:Array<Component> = null;
 
-        if (effectiveChildren.length == 1) {
-            effectiveChildren[0].addClasses(["first", "last"], invalidate);
+    private function assignPositionClasses(invalidate:Bool = true) {
+        if (_children == null || _children.length == 0 || hidden) {
+            return;
+        }
+        _positionMarked = _children.copy();
+        updatePositionClasses(null, invalidate);
+    }
+
+    private function updatePositionClasses(changed:Component, invalidate:Bool = true) {
+        if (_positionMarked == null) {
+            _positionMarked = [];
+        }
+        if (changed != null && _positionMarked.indexOf(changed) == -1) {
+            _positionMarked.push(changed);
+        }
+        if (_children == null || _children.length == 0 || hidden) {
             return;
         }
 
-        var n = 0;
-        for (c in effectiveChildren) {
-            if (n == 0) {
-                c.swapClass("first", "last", invalidate);
-            } else if (n == effectiveChildren.length - 1) {
-                c.swapClass("last", "first", invalidate);
-            } else {
-                c.removeClasses(["first", "last"], invalidate);
+        var first:Component = null;
+        for (c in _children) {
+            if (c.includeInLayout && !c._hidden) {
+                first = c;
+                break;
             }
+        }
+        if (first == null) {
+            return;
+        }
+        var last:Component = first;
+        var i = _children.length;
+        while (--i >= 0) {
+            var c = _children[i];
+            if (c.includeInLayout && !c._hidden) {
+                last = c;
+                break;
+            }
+        }
 
-            n++;
+        var marked = _positionMarked;
+        var n = 0;
+        for (c in marked) {
+            if (c == first || c == last || c.parentComponent != this) {
+                continue;
+            }
+            if (c.includeInLayout && !c._hidden) {
+                c.removeClasses(POSITION_CLASSES, invalidate);
+            } else {
+                marked[n++] = c;
+            }
+        }
+        marked.resize(n);
+
+        marked.push(first);
+        if (first == last) {
+            first.addClasses(POSITION_CLASSES, invalidate);
+        } else {
+            first.swapClass("first", "last", invalidate);
+            last.swapClass("last", "first", invalidate);
+            marked.push(last);
         }
     }
+
+    private static final POSITION_CLASSES:Array<String> = ["first", "last"];
 
     private function destroyComponent() {
         if (_compositeBuilder != null) {
@@ -1275,6 +1314,18 @@ class Component extends ComponentImpl
     @:dox(group = "Style related properties and methods")
     private var classes:Array<String> = [];
 
+    @:noCompletion private var _styleKey:String = null;
+    @:noCompletion private var _styleTokensVersion:Int = -1;
+    @:noCompletion private var _styleTokens0:Int = 0;
+    @:noCompletion private var _styleTokens1:Int = 0;
+    @:noCompletion private var _styleTokens2:Int = 0;
+    @:noCompletion private var _styleTokens3:Int = 0;
+
+    private inline function classesChanged() {
+        _styleKey = null;
+        _styleTokensVersion = -1;
+    }
+
     private var cascadeActive:Bool = false;
 
     /**
@@ -1288,6 +1339,7 @@ class Component extends ComponentImpl
     public function addClass(name:String, invalidate:Bool = true, recursive:Bool = false) {
         if (classes.indexOf(name) == -1) {
             classes.push(name);
+            classesChanged();
             if (invalidate == true) {
                 invalidateComponentStyle();
             }
@@ -1313,6 +1365,7 @@ class Component extends ComponentImpl
         for (name in names) {
             if (classes.indexOf(name) == -1) {
                 classes.push(name);
+                classesChanged();
                 if (invalidate == true) {
                     needsInvalidate = true;
                 }
@@ -1341,6 +1394,7 @@ class Component extends ComponentImpl
     public function removeClass(name:String, invalidate:Bool = true, recursive:Bool = false) {
         if (classes.indexOf(name) != -1) {
             classes.remove(name);
+            classesChanged();
             if (invalidate == true) {
                 invalidateComponentStyle();
             }
@@ -1366,6 +1420,7 @@ class Component extends ComponentImpl
         for (name in names) {
             if (classes.indexOf(name) != -1) {
                 classes.remove(name);
+                classesChanged();
                 if (invalidate == true) {
                     needsInvalidate = true;
                 }
@@ -1406,11 +1461,13 @@ class Component extends ComponentImpl
         var needsInvalidate = false;
         if (classToAdd != null && classes.indexOf(classToAdd) == -1) {
             classes.push(classToAdd);
+            classesChanged();
             needsInvalidate = true;
         }
 
         if (classToRemove != null && classes.indexOf(classToRemove) != -1) {
             classes.remove(classToRemove);
+            classesChanged();
             needsInvalidate = true;
         }
 
@@ -1431,6 +1488,7 @@ class Component extends ComponentImpl
             for (classToAdd in classesToAdd) {
                 if (classToAdd != null && classes.indexOf(classToAdd) == -1) {
                     classes.push(classToAdd);
+                    classesChanged();
                     needsInvalidate = true;
                 }
             }
@@ -1440,6 +1498,7 @@ class Component extends ComponentImpl
             for (classToRemove in classesToRemove) {
                 if (classToRemove != null && classes.indexOf(classToRemove) != -1) {
                     classes.remove(classToRemove);
+                    classesChanged();
                     needsInvalidate = true;
                 }
             }
@@ -2051,6 +2110,7 @@ class Component extends ComponentImpl
             s.apply(localStyle);
         }
         s.apply(customStyle);
+        var fullBorderSize = s.fullBorderSize;
 
         if (_style == null || _style.equalTo(s) == false) { // lets not update if nothing has changed
 
@@ -2059,7 +2119,7 @@ class Component extends ComponentImpl
                 marginsChanged = _style.marginLeft != s.marginLeft || _style.marginRight != s.marginRight ||  _style.marginTop != s.marginTop ||  _style.marginBottom != s.marginBottom;
             }
             var bordersChanged = false;
-            if (_style != null && _style.fullBorderSize != s.fullBorderSize) {
+            if (_style != null && _style.fullBorderSize != fullBorderSize) {
                 bordersChanged = true;
             }
 

@@ -314,7 +314,10 @@ class Animation {
         return switch (easingFunction) {
             case EasingFunction.EASE_OUT:   EasingFunction.EASE_IN;
             case EasingFunction.EASE_IN:    EasingFunction.EASE_OUT;
-            case _:                         easingFunction;
+            case EasingFunction.LINEAR | EasingFunction.EASE | EasingFunction.EASE_IN_OUT: easingFunction;
+            case _:
+                var curve = haxe.ui.util.CubicBezier.parse(cast easingFunction);
+                curve == null ? easingFunction : curve.reversed().toCss();
         }
     }
 

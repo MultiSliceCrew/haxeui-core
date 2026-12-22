@@ -11,8 +11,21 @@ using haxe.ui.util.ColorUtil;
 class CssFunctions {
     private static var _cssFunctions:Map<String, Array<Value>->Any> = new Map<String, Array<Value>->Any>();
 
-    public static function registerCssFunction(name:String, fn:Array<Value>->Any) {
+    private static var _staticFunctions:Array<String> = ["calc", "min", "max", "clamp", "rgb", "lighten", "darken", "theme-icon", "lookup", "cubic-bezier"];
+
+    public static function registerCssFunction(name:String, fn:Array<Value>->Any, isStatic:Bool = false) {
+        if (_cssFunctions.exists(name) || isStatic) {
+            _staticFunctions.remove(name);
+        }
+        if (isStatic) {
+            _staticFunctions.push(name);
+        }
         _cssFunctions.set(name, fn);
+        StyleCache.clear();
+    }
+
+    public static function isStatic(name:String):Bool {
+        return _staticFunctions.indexOf(name) != -1;
     }
 
     public static inline function hasCssFunction(name:String):Bool {

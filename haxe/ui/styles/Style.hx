@@ -246,7 +246,7 @@ class Style {
                     percentHeight = ValueTools.percent(v.value);
                 case "initial-height":
                     initialHeight = ValueTools.calcDimension(v.value);
-                    initialPercentHeight = ValueTools.calcDimension(v.value);
+                    initialPercentHeight = ValueTools.percent(v.value);
                 case "min-height":
                     minHeight = ValueTools.calcDimension(v.value);
                     minPercentHeight = ValueTools.percent(v.value);
@@ -638,6 +638,9 @@ class Style {
         if (s.backgroundImage != null) backgroundImage = s.backgroundImage;
         if (s.backgroundImageRepeat != null) backgroundImageRepeat = s.backgroundImageRepeat;
 
+        if (s.backgroundPositionX != null) backgroundPositionX = s.backgroundPositionX;
+        if (s.backgroundPositionY != null) backgroundPositionY = s.backgroundPositionY;
+
         if (s.backgroundImageClipTop != null) backgroundImageClipTop = s.backgroundImageClipTop;
         if (s.backgroundImageClipLeft != null) backgroundImageClipLeft = s.backgroundImageClipLeft;
         if (s.backgroundImageClipBottom != null) backgroundImageClipBottom = s.backgroundImageClipBottom;
@@ -820,6 +823,8 @@ class Style {
         if (s.marginBottom != marginBottom) return false;
 
         if (s.backgroundImage != backgroundImage) return false;
+        if (s.backgroundPositionX != backgroundPositionX) return false;
+        if (s.backgroundPositionY != backgroundPositionY) return false;
         if (s.backgroundImageRepeat != backgroundImageRepeat) return false;
 
         if (s.backgroundImageClipTop != backgroundImageClipTop) return false;
@@ -832,8 +837,8 @@ class Style {
         if (s.backgroundImageSliceBottom != backgroundImageSliceBottom) return false;
         if (s.backgroundImageSliceRight != backgroundImageSliceRight) return false;
 
-        if (s.filter != filter) return false;
-        if (s.backdropFilter != backdropFilter) return false;
+        if (Filter.sameFilters(s.filter, filter) == false) return false;
+        if (Filter.sameFilters(s.backdropFilter, backdropFilter) == false) return false;
         if (s.resource != resource) return false;
 
         if (s.icon != icon) return false;
@@ -859,6 +864,7 @@ class Style {
         if (s.resource != resource) return false;
         if (s.animationName != animationName) return false;
         if (animationOptions != null && animationOptions.compareTo(s.animationOptions) == false) return false;
+        if (animationOptions == null && s.animationOptions != null) return false;
 
         if (s.mode != mode) return false;
         if (s.pointerEvents != pointerEvents) return false;
@@ -881,32 +887,56 @@ class Style {
         if (s.includeInLayout != includeInLayout) return false;
         if (s.justifyContent != justifyContent) return false;
         
-        if (s.layoutProperties != null && s.layoutProperties != null) {
-            for (layoutPropName in s.layoutProperties) {
-                if (!this.layoutProperties.exists(layoutPropName)) {
-                    return false;
-                }
-            }
-            for (layoutPropName in this.layoutProperties) {
-                if (!s.layoutProperties.exists(layoutPropName)) {
-                    return false;
-                }
-            }
-        }
-
-        if (s.customDirectives != null && this.customDirectives != null) { 
-            for (directive in s.customDirectives.keys()) {
-                if (!this.customDirectives.exists(directive)) {
-                    return false;
-                }
-            }
-            for (directive in this.customDirectives.keys()) {
-                if (!s.customDirectives.exists(directive)) {
-                    return false;
-                }
-            }
-        }
+        if (sameLayoutProperties(s.layoutProperties, layoutProperties) == false) return false;
+        if (sameDirectives(s.customDirectives, customDirectives) == false) return false;
         return true;
+    }
+
+    private static function sameLayoutProperties(a:Map<String, Any>, b:Map<String, Any>):Bool {
+        if (a == b) {
+            return true;
+        }
+        var count = 0;
+        if (a != null) {
+            for (key in a.keys()) {
+                if (b == null || b.exists(key) == false || (a.get(key) : Dynamic) != (b.get(key) : Dynamic)) {
+                    return false;
+                }
+                count++;
+            }
+        }
+        if (b != null) {
+            for (key in b.keys()) {
+                count--;
+            }
+        }
+        return count == 0;
+    }
+
+    private static function sameDirectives(a:Map<String, Directive>, b:Map<String, Directive>):Bool {
+        if (a == b) {
+            return true;
+        }
+        var count = 0;
+        if (a != null) {
+            for (key in a.keys()) {
+                if (b == null || b.exists(key) == false) {
+                    return false;
+                }
+                var first = a.get(key);
+                var second = b.get(key);
+                if (first != second && Std.string(first.value) != Std.string(second.value)) {
+                    return false;
+                }
+                count++;
+            }
+        }
+        if (b != null) {
+            for (key in b.keys()) {
+                count--;
+            }
+        }
+        return count == 0;
     }
 
     private inline function createAnimationOptions() {

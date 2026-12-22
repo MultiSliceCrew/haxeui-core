@@ -1,5 +1,6 @@
 package haxe.ui.validation;
 
+import haxe.ds.ObjectMap;
 import haxe.ui.core.Component;
 import haxe.ui.events.UIEvent;
 import haxe.ui.events.ValidationEvent;
@@ -18,6 +19,9 @@ class ValidationManager {
     public var isPending(default, null):Bool;
 
     private var _queue:Array<IValidating> = [];
+    private var _queueStart:Int = 0;
+    private var _queued:ObjectMap<IValidating, Bool> = new ObjectMap<IValidating, Bool>();
+    private var _displayQueued:ObjectMap<Component, Bool> = new ObjectMap<Component, Bool>();
     private var _displayQueue:Array<Component> = [];
     private var _events:EventMap;
 
@@ -48,21 +52,22 @@ class ValidationManager {
 
     public function dispose() {
         isValidating = false;
-        _queue.splice(0, _queue.length);
+        clearQueue();
     }
 
     public function add(object:IValidating) {
-        if (_queue.indexOf(object) != -1) {
+        if (_queued.exists(object)) {
             return;
         }
+        _queued.set(object, true);
 
         var queueLength:Int = _queue.length;
         if (isValidating == true) {
             //skip queueSortFunction overhead. the queue is already ordered. insertion with binary search
             var depth:Int = object.depth;
-            var min:Int = 0;
+            var min:Int = _queueStart;
             var max:Int = queueLength;
-            var i:Int = 0;
+            var i:Int = _queueStart;
             var otherDepth:Int = 0;
             while (max > min) {
                 i = (min + max) >>> 1;  // division 2 with unsigned int. avoid Std.int cast
@@ -92,8 +97,34 @@ class ValidationManager {
         }
     }
 
+    private function processQueue() {
+        while (_queueStart < _queue.length) {
+            var item:IValidating = _queue[_queueStart++];
+            _queued.remove(item);
+            if (item.depth < 0) {
+                continue;
+            }
+            item.validateComponent();
+        }
+        clearQueue();
+
+        var i = 0;
+        while (i < _displayQueue.length) {
+            _displayQueue[i++].updateComponentDisplay();
+        }
+        _displayQueue.resize(0);
+        _displayQueued.clear();
+    }
+
+    private function clearQueue() {
+        _queue.resize(0);
+        _queueStart = 0;
+        _queued.clear();
+    }
+
     public function addDisplay(item:Component, nextFrame:Bool = true) {
-        if (_displayQueue.indexOf(item) == -1) {
+        if (_displayQueued.exists(item) == false) {
+            _displayQueued.set(item, true);
             _displayQueue.push(item);
         }
         if (nextFrame == false) {
@@ -131,20 +162,20 @@ class ValidationManager {
 
         dispatch(new ValidationEvent(ValidationEvent.START));
 
-        //check length every time because add() might have added a new item during the last validation
-        while (_queue.length > 0) {
-            var item:IValidating = _queue.shift();
-            if (item.depth < 0) {
-                continue;   //no longer on the display list
+        try {
+            processQueue();
+        } catch (e:haxe.Exception) {
+            isValidating = false;
+            _displayQueue.resize(0);
+            _displayQueued.clear();
+            _queue.splice(0, _queueStart);
+            _queueStart = 0;
+            isPending = _queue.length > 0;
+            if (isPending) {
+                Toolkit.callLater(process);
             }
-            item.validateComponent();
+            throw e;
         }
-
-        for (i in 0..._displayQueue.length) {
-            var item = _displayQueue[i];
-            item.updateComponentDisplay();
-        }
-        _displayQueue.splice(0, _displayQueue.length);
 
         isValidating = false;
         

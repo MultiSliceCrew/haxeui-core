@@ -6,6 +6,7 @@ import haxe.ui.styles.elements.AnimationKeyFrames;
 import haxe.ui.styles.elements.ImportElement;
 import haxe.ui.styles.elements.MediaQuery;
 import haxe.ui.styles.elements.RuleElement;
+import haxe.ui.styles.elements.SelectorPart;
 
 using StringTools;
 
@@ -76,13 +77,13 @@ class StyleSheet {
         var r = findRule(selector);
         if (r != null) {
             _rules.remove(r);
-            _ruleIndex = null;
+            rulesChanged();
         }
     }
 
     public function removeAllRules() {
         _rules = [];
-        _ruleIndex = null;
+        rulesChanged();
         _parsedCss = [];
     }
 
@@ -98,7 +99,7 @@ class StyleSheet {
             return;
         }
         _rules.push(el);
-        _ruleIndex = null;
+        rulesChanged();
     }
 
     public function addMediaQuery(el:MediaQuery) {
@@ -139,7 +140,7 @@ class StyleSheet {
     public function merge(styleSheet:StyleSheet) {
         _imports = _imports.concat(styleSheet._imports);
         _rules = _rules.concat(styleSheet._rules);
-        _ruleIndex = null;
+        rulesChanged();
         _mediaQueries = _mediaQueries.concat(styleSheet._mediaQueries);
         for (k in styleSheet._animations.keys()) {
             _animations.set(k, styleSheet._animations.get(k));
@@ -147,28 +148,43 @@ class StyleSheet {
     }
 
     public function buildStyleFor(c:Component, style:Style = null):Style {
-        if (style == null) {
-            style = {};
-        }
+        _matched.resize(0);
+        prepareRules();
+        StyleTokens.readAncestors(c);
+        collectRulesFor(c, _matched);
+        return StyleCache.build(_matched, style);
+    }
+
+    private static var _matched:Array<RuleElement> = [];
+
+    public function prepareRules() {
         if (_ruleIndex == null) {
             _ruleIndex = new RuleIndex(_rules);
         }
+        for (mq in _mediaQueries) {
+            mq.styleSheet.prepareRules();
+        }
+    }
+
+    public function collectRulesFor(c:Component, into:Array<RuleElement>) {
         var candidates = _ruleIndex.candidatesFor(c);
         for (i in candidates) {
             var r = _rules[i];
-            if (!r.match(c)) {
-                continue;
+            if (StyleTokens.mayMatch(r) && r.match(c)) {
+                into.push(r);
             }
-            style.mergeDirectives(r.directives);
         }
 
         for (mq in _mediaQueries) {
             if (mq.relevant) {
-                mq.styleSheet.buildStyleFor(c, style);
+                mq.styleSheet.collectRulesFor(c, into);
             }
         }
+    }
 
-        return style;
+    private function rulesChanged() {
+        _ruleIndex = null;
+        StyleCache.clear();
     }
 
     private var _ruleIndex:RuleIndex = null;
@@ -180,30 +196,48 @@ private class RuleIndex {
     private var byId:Map<String, Array<Int>> = new Map<String, Array<Int>>();
     private var byClass:Map<String, Array<Int>> = new Map<String, Array<Int>>();
     private var byNode:Map<String, Array<Int>> = new Map<String, Array<Int>>();
-    private var result:Array<Int> = [];
 
     public function new(rules:Array<RuleElement>) {
-        for (i in 0...rules.length) {
-            var parts = rules[i].selector.parts;
-            if (parts.length == 0) {
-                universal.push(i);
-                continue;
+        var uses = new Map<String, Int>();
+        for (rule in rules) {
+            var part = lastPart(rule);
+            if (part != null && part.className != null) {
+                for (name in part.classNameParts) {
+                    var count = uses.get(name);
+                    uses.set(name, count == null ? 1 : count + 1);
+                }
             }
-            var part = parts[parts.length - 1];
-            if (part.nodeName == "*") {
+        }
+
+        for (i in 0...rules.length) {
+            StyleTokens.prepareRule(rules[i]);
+            var part = lastPart(rules[i]);
+            if (part == null || part.nodeName == "*") {
                 universal.push(i);
             } else if (part.id != null) {
                 add(byId, part.id, i);
-            } else if (part.className != null) {
-                add(byClass, part.classNameParts[0], i);
+                hasIds = true;
             } else if (part.pseudoClass != null) {
-                add(byClass, ":" + part.pseudoClass, i);
+                add(byClass, part.pseudoClassName, i);
+            } else if (part.className != null) {
+                var rarest = part.classNameParts[0];
+                for (name in part.classNameParts) {
+                    if (uses.get(name) < uses.get(rarest)) {
+                        rarest = name;
+                    }
+                }
+                add(byClass, rarest, i);
             } else if (part.nodeName != null) {
                 add(byNode, part.nodeName, i);
             } else {
                 universal.push(i);
             }
         }
+    }
+
+    private static function lastPart(rule:RuleElement):SelectorPart {
+        var parts = rule.selector.parts;
+        return parts.length == 0 ? null : parts[parts.length - 1];
     }
 
     private static function add(map:Map<String, Array<Int>>, key:String, i:Int) {
@@ -215,18 +249,37 @@ private class RuleIndex {
         list.push(i);
     }
 
-    // The returned array is reused, so it must be read before the next call.
+    private var hasIds:Bool = false;
+    private var known:Map<String, Array<Int>> = new Map<String, Array<Int>>();
+    private var knownCount:Int = 0;
+
     public function candidatesFor(c:Component):Array<Int> {
-        result.resize(0);
-        for (i in universal) {
-            result.push(i);
+        var withId = hasIds && c.id != null ? byId.get(c.id) : null;
+        if (withId != null) {
+            return collect(c, withId);
         }
-        if (c.id != null) {
-            append(byId.get(c.id));
+        if (c._styleKey == null) {
+            c._styleKey = c.nodeName + " " + c.classes.join(" ");
         }
-        append(byNode.get(c.nodeName));
+        var result = known.get(c._styleKey);
+        if (result == null) {
+            if (knownCount > 4096) {
+                known = new Map<String, Array<Int>>();
+                knownCount = 0;
+            }
+            result = collect(c, null);
+            known.set(c._styleKey, result);
+            knownCount++;
+        }
+        return result;
+    }
+
+    private function collect(c:Component, withId:Array<Int>):Array<Int> {
+        var result = universal.copy();
+        append(result, withId);
+        append(result, byNode.get(c.nodeName));
         for (cls in c.classes) {
-            append(byClass.get(cls));
+            append(result, byClass.get(cls));
         }
         result.sort(compareInt);
         var n = 0;
@@ -239,7 +292,7 @@ private class RuleIndex {
         return result;
     }
 
-    private inline function append(list:Array<Int>) {
+    private static inline function append(result:Array<Int>, list:Array<Int>) {
         if (list != null) {
             for (i in list) {
                 result.push(i);

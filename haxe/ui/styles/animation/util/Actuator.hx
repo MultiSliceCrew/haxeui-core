@@ -396,6 +396,9 @@ private class Ease {
                 easeIn;
             case EasingFunction.EASE_OUT:
                 easeOut;
+            case _:
+                var curve = haxe.ui.util.CubicBezier.parse(cast easingFunction);
+                curve == null ? easeInOut : curve.evaluate;
         }
     }
 

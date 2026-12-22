@@ -109,6 +109,20 @@ class ItemRenderer extends Box {
 
     public var itemIndex:Int = -1;
 
+    private static var _instanceFields:Map<String, Array<String>> = new Map<String, Array<String>>();
+    private static function instanceFieldsOf(cls:Class<Dynamic>):Array<String> {
+        var name = Type.getClassName(cls);
+        if (name == null) {
+            return Type.getInstanceFields(cls);
+        }
+        var fields = _instanceFields.get(name);
+        if (fields == null) {
+            fields = Type.getInstanceFields(cls);
+            _instanceFields.set(name, fields);
+        }
+        return fields;
+    }
+
     private var _fieldList:Array<String> = null; // is caching a good idea?
     private override function validateComponentData() {
         if (_data != null && (_fieldList == null || _fieldList.length == 0)) {
@@ -116,8 +130,9 @@ class ItemRenderer extends Box {
                 case TObject | TClass(_):
                     if ((_data is String) == false) {
                         var fieldList:Array<String> = Reflect.fields(_data);
-                        if (Type.getClass(_data) != null) {
-                            var instanceFields = Type.getInstanceFields(Type.getClass(_data));
+                        var dataClass = Type.getClass(_data);
+                        if (dataClass != null) {
+                            var instanceFields = instanceFieldsOf(dataClass);
                             for (i in instanceFields) {
                                 if (fieldList.indexOf(i) == -1 && Reflect.isFunction(Reflect.getProperty(_data, i)) == false) {
                                     fieldList.push(i);
@@ -162,7 +177,7 @@ class ItemRenderer extends Box {
         }
         
         if (parentComponent != null) {
-            parentComponent.assignPositionClasses();
+            parentComponent.updatePositionClasses(this);
         }
 
         onDataChanged(_data);

@@ -30,6 +30,30 @@ class Grid extends Box {
         return value;
     }
 
+    @:clonable public var minColumnWidth(get, set):Float;
+    private function get_minColumnWidth():Float {
+        return cast(_layout, VerticalGridLayout).minColumnWidth;
+    }
+    private function set_minColumnWidth(value:Float):Float {
+        if (_layout == null) {
+            layout = createLayout();
+        }
+        cast(_layout, VerticalGridLayout).minColumnWidth = value;
+        return value;
+    }
+
+    @:clonable public var maxColumns(get, set):Int;
+    private function get_maxColumns():Int {
+        return cast(_layout, VerticalGridLayout).maxColumns;
+    }
+    private function set_maxColumns(value:Int):Int {
+        if (_layout == null) {
+            layout = createLayout();
+        }
+        cast(_layout, VerticalGridLayout).maxColumns = value;
+        return value;
+    }
+
     //***********************************************************************************************************
     // Internals
     //***********************************************************************************************************
