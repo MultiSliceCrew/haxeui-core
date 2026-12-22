@@ -276,8 +276,10 @@ private class IconBehaviour extends DataBehaviour {
     public override function validateData() {
         var textfield:TextField = cast(_component, TextField);
         var icon:Image = textfield.findComponent(Image, false);
-        if ((_value == null || _value.isNull) && icon != null) {
-            textfield.removeComponent(icon);
+        if (haxe.ui.loaders.image.ImageLoader.isBlank(_value)) {
+            if (icon != null) {
+                textfield.removeComponent(icon);
+            }
         } else {
             if (icon == null) {
                 icon = new Image();

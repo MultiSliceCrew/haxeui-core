@@ -22,12 +22,27 @@ class ImageLoader {
     private function new() {
     }
 
+    public static function isBlank(resource:Variant):Bool {
+        if (resource == null || resource.isNull) {
+            return true;
+        }
+        if (!resource.isString) {
+            return false;
+        }
+        var text:String = resource.toString();
+        if (text == null || text.length == 0) {
+            return true;
+        }
+        text = StringTools.trim(text);
+        return text.length == 0 || text == "none" || text == "null";
+    }
+
     private var _registeredLoaders:Map<String, ImageLoaderInfo> = new Map<String, ImageLoaderInfo>();
     private var _defaultLoader:ImageLoaderInfo = null;
     public function load(resource:Variant, callback:ImageInfo->Void, useCache:Bool = true) {
         if (resource.isString) {
             var stringResource:String = resource;
-            if (stringResource == "null") {
+            if (isBlank(resource)) {
                 callback(null);
                 return;
             }

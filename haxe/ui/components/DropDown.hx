@@ -401,7 +401,7 @@ private class ListDropDownHandler extends DropDownHandler {
     private override function set_selectedIndex(value:Int):Int {
         var data = null;
         var dispatchChanged:Bool = false;
-        if (_listview != null && _cachedSelectedIndex != value) {
+        if (_listview != null && (_cachedSelectedIndex != value || _listview.selectedIndex != value)) {
             _cachedSelectedIndex = value;
             _listview.selectedIndex = value;
         } else if (_cachedSelectedIndex != value) {
@@ -953,6 +953,9 @@ class DropDownEvents extends ButtonEvents {
         if (_lastSearchTerm == searchTerm) {
             return;
         }
+        if (_lastSearchTerm.length == 0 && selectedItem != null) {
+            _itemBeforeSearch = selectedItem;
+        }
         _lastSearchTerm = searchTerm;
         if (searchTerm.length == 0) {
             _dropdown.dataSource.clearFilter();
@@ -984,6 +987,29 @@ class DropDownEvents extends ButtonEvents {
             handler.resumeEvents();
         }
     }
+
+    private var _itemBeforeSearch:Dynamic = null;
+    private function resetSearch(handler:IDropDownHandler) {
+        if (_lastSearchTerm.length == 0) {
+            return;
+        }
+        var selectedItem:Dynamic = _dropdown.selectedItem;
+        if (selectedItem == null) {
+            selectedItem = _itemBeforeSearch;
+        }
+        _lastSearchTerm = "";
+        _itemBeforeSearch = null;
+        var searchField = _wrapper == null ? null : _wrapper.findComponent("dropdown-search-field", TextField);
+        if (searchField != null) {
+            searchField.text = "";
+        }
+        _dropdown.dataSource.clearFilter();
+        if (selectedItem != null) {
+            handler.pauseEvents();
+            _dropdown.selectedItem = selectedItem;
+            handler.resumeEvents();
+        }
+    }
     
     public function hideDropDown() {
         if (!_dropdownOpen) {
@@ -1007,6 +1033,7 @@ class DropDownEvents extends ButtonEvents {
         }
 
         _dropdown.selected = false;
+        resetSearch(handler);
 
         if (_wrapper != null) {
             Screen.instance.removeComponent(_wrapper, false);

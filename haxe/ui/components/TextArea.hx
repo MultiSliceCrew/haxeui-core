@@ -377,8 +377,10 @@ private class IconBehaviour extends DataBehaviour {
     public override function validateData() {
         var textarea:TextArea = cast(_component, TextArea);
         var icon:Image = textarea.findComponent(Image, false);
-        if ((_value == null || _value.isNull) && icon != null) {
-            textarea.removeComponent(icon);
+        if (haxe.ui.loaders.image.ImageLoader.isBlank(_value)) {
+            if (icon != null) {
+                textarea.removeComponent(icon);
+            }
         } else {
             if (icon == null) {
                 icon = new Image();

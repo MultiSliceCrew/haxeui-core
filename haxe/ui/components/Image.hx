@@ -229,7 +229,7 @@ private class ResourceBehaviour extends DataBehaviour {
     private var _canvasMap:Map<String, Canvas> = null; // we'll want to cache any canvases used so we dont cloneComponent over and ove again
     
     private override function validateData() {
-        if (_value == null || _value.isNull || _value == "") {
+        if (ImageLoader.isBlank(_value)) {
             _component.removeImageDisplay();
             _component.invalidateComponent();
             return;
@@ -271,7 +271,7 @@ private class ResourceBehaviour extends DataBehaviour {
                     return;
                 }
                 if (imageInfo != null) {
-                    if (_value == null || _value.isNull) { // its possible that while loading the image (async) its been set to null, lets honour it
+                    if (ImageLoader.isBlank(_value)) {
                         _component.removeImageDisplay();
                         _component.invalidateComponent();
                         return;

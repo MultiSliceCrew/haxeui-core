@@ -560,10 +560,12 @@ private class IconBehaviour extends DataBehaviour {
     private override function validateData() {
         var icon:Image = _component.findComponent("button-icon", false);
 
-        if ((_value == null || _value.isNull || _value == "") && icon != null) {
-            _component.customStyle.icon = null;
-            _component.removeClass("has-icon", false);
-            _component.removeComponent(icon);
+        if (haxe.ui.loaders.image.ImageLoader.isBlank(_value)) {
+            if (icon != null) {
+                _component.customStyle.icon = null;
+                _component.removeClass("has-icon", false);
+                _component.removeComponent(icon);
+            }
             return;
         }
         
