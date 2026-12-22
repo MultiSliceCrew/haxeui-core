@@ -157,7 +157,19 @@ class MenuEvents extends haxe.ui.events.Events {
     }
 
     public override function onDispose() {
+        stopTimer();
         removeScreenMouseDown();
+    }
+
+    private function isGone():Bool {
+        return _menu == null || @:privateAccess _menu._isDisposed || @:privateAccess _menu._internalEvents == null || @:privateAccess _menu._compositeBuilder == null;
+    }
+
+    private function stopTimer() {
+        if (_timer != null) {
+            _timer.stop();
+            _timer = null;
+        }
     }
 
     private var _over:Bool = false;
@@ -181,24 +193,29 @@ class MenuEvents extends haxe.ui.events.Events {
                 // however, its possible that by the time that timer has ticked the menu
                 // has already been destroyed by other means, so lets just make sure
                 // that isnt the case
-                if (@:privateAccess _menu._isDisposed) {
+                if (isGone()) {
                     return;
                 }
                 findRootMenu().dispatch(menuSelectedEvent);
+                if (isGone()) {
+                    return;
+                }
 
                 //if (_menu.menuBar == null) {
                     var beforeCloseEvent = new UIEvent(UIEvent.BEFORE_CLOSE);
                     beforeCloseEvent.relatedComponent = item;
                     beforeCloseEvent.relatedEvent = event;
                     findRootMenu().dispatch(beforeCloseEvent);
-                    if (beforeCloseEvent.canceled) {
+                    if (beforeCloseEvent.canceled || isGone()) {
                         return;
                     }
     
                     hideMenu();
                     removeScreenMouseDown();
                 //}
-                _menu.dispatch(new UIEvent(UIEvent.CLOSE));
+                if (isGone() == false) {
+                    _menu.dispatch(new UIEvent(UIEvent.CLOSE));
+                }
             }, 100);
         }
     }
@@ -234,9 +251,10 @@ class MenuEvents extends haxe.ui.events.Events {
             _menu.currentItem = item;
             lastEventSubMenu = event;
             _timer = new Timer(TIME_MOUSE_OPENS_MS, function() { 
-                showSubMenu(cast(subMenus.get(item), Menu), item);
-                _timer.stop();
-                _timer = null;
+                stopTimer();
+                if (isGone() == false) {
+                    showSubMenu(cast(subMenus.get(item), Menu), item);
+                }
             });
         } else {
             if (currentSubMenu != null) {
@@ -245,9 +263,10 @@ class MenuEvents extends haxe.ui.events.Events {
                     lastEventSubMenu = null;
                 } else {
                     _timer = new Timer(TIME_MOUSE_OPENS_MS, function f() { 
-                        hideCurrentSubMenu();
-                        _timer.stop();
-                        _timer = null;
+                        stopTimer();
+                        if (isGone() == false) {
+                            hideCurrentSubMenu();
+                        }
                     });
                 }
                 lastEventSubMenu = event;
@@ -396,8 +415,8 @@ class MenuEvents extends haxe.ui.events.Events {
         var ref = _menu;
         while (ref != null) {
             var events:MenuEvents = cast(ref._internalEvents, MenuEvents);
-            if (events.parentMenu == null) {
-                root = events._menu;
+            if (events == null || events.parentMenu == null) {
+                root = ref;
                 break;
             }
 
@@ -410,6 +429,9 @@ class MenuEvents extends haxe.ui.events.Events {
     public var hasScreenMouseDown:Bool = false;
     private function addScreenMouseDown() {
         var root = findRootMenu();
+        if (root == null || root._internalEvents == null) {
+            return;
+        }
         var events:MenuEvents = cast(root._internalEvents, MenuEvents);
         if (events.hasScreenMouseDown == false) {
             events.hasScreenMouseDown = true;
@@ -420,14 +442,20 @@ class MenuEvents extends haxe.ui.events.Events {
     
     private function removeScreenMouseDown() {
         var root = findRootMenu();
-        var events:MenuEvents = cast(root._internalEvents, MenuEvents);
-        events.hasScreenMouseDown = false;
+        if (root != null && root._internalEvents != null) {
+            var events:MenuEvents = cast(root._internalEvents, MenuEvents);
+            events.hasScreenMouseDown = false;
+        }
         Screen.instance.unregisterEvent(MouseEvent.MOUSE_DOWN, onScreenMouseDown);
         Screen.instance.unregisterEvent(MouseEvent.RIGHT_MOUSE_DOWN, onScreenMouseDown);
     }
     
     private function onScreenMouseDown(event:MouseEvent) {
         if (event.touchEvent == true && haxe.Timer.stamp() - _shownTime < 0.25) {
+            return;
+        }
+        if (isGone()) {
+            removeScreenMouseDown();
             return;
         }
         var close:Bool = true;
@@ -455,13 +483,15 @@ class MenuEvents extends haxe.ui.events.Events {
             var beforeCloseEvent = new UIEvent(UIEvent.BEFORE_CLOSE);
             beforeCloseEvent.relatedEvent = event;            
             findRootMenu().dispatch(beforeCloseEvent);
-            if (beforeCloseEvent.canceled) {
+            if (beforeCloseEvent.canceled || isGone()) {
                 return;
             }
 
             hideMenu();
             removeScreenMouseDown();
-            _menu.dispatch(new UIEvent(UIEvent.CLOSE));
+            if (isGone() == false) {
+                _menu.dispatch(new UIEvent(UIEvent.CLOSE));
+            }
         }
     }
 }
