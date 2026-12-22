@@ -5,6 +5,11 @@
     icon-position: right;
 }
 
+.search-field .icon {
+    width: 12px;
+    height: 12px;
+}
+
 /************************************************************************
 ** KEY FIELD
 *************************************************************************/
@@ -35,7 +40,9 @@
     initial-width: 160px;
     initial-height: 160px;
     color: $accent-color-darker;
-    border-color: $normal-border-color;
+    border: $normal-border-size solid $normal-border-color;
+    border-radius: $normal-border-radius;
+    background-color: $tertiary-background-color;
 }
 
 /************************************************************************
@@ -44,6 +51,10 @@
 .toolbar {
     width: 100%;
     padding: 3px;
+}
+
+.toolbar .button, .toolbar .checkbox, .toolbar .label {
+    vertical-align: center;
 }
 
 .toolbar .vertical-rule {

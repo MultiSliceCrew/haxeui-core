@@ -100,8 +100,13 @@ class Toolbar extends HBox {
                     hide.push(child);
                 }
             }
-            while (hide.length > 0 && hide.length < items.length && (hide[0] is Spacer)) {
-                hide.shift();
+            var i = items.length - hide.length;
+            while (hide.length > 0 && --i >= 0) {
+                var child = items[items.indexOf(hide[0]) - 1];
+                if (child == null || canMove(child) == false || !((child is Rule) || (child is Spacer))) {
+                    break;
+                }
+                hide.unshift(child);
             }
         }
 

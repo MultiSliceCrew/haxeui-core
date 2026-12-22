@@ -25,6 +25,7 @@ class CurveEditor extends Canvas {
 
     private var _bezier:CubicBezier = CubicBezier.preset("ease");
     private var _dragging:Int = 0;
+    private var _shown:Float = 0.5;
     private var _lineColor:Color = 0x407dbf;
     private var _gridColor:Color = 0xd2d2d2;
     private var _preview:Null<Float> = null;
@@ -105,9 +106,9 @@ class CurveEditor extends Canvas {
 
     private inline function areaWidth():Float return Math.max(1, width - areaLeft() * 2);
 
-    private inline function areaHeight():Float return Math.max(1, (height - areaLeft() * 2) / (1 + overshoot * 2));
+    private inline function areaHeight():Float return Math.max(1, (height - areaLeft() * 2) / (1 + _shown * 2));
 
-    private inline function areaBottom():Float return areaLeft() + areaHeight() * (1 + overshoot);
+    private inline function areaBottom():Float return areaLeft() + areaHeight() * (1 + _shown);
 
     private inline function toX(x:Float):Float return areaLeft() + x * areaWidth();
 
@@ -118,6 +119,12 @@ class CurveEditor extends Canvas {
         var h:Null<Float> = height;
         if (w == null || w <= 0 || h == null || h <= 0 || componentGraphics == null) {
             return;
+        }
+        if (_dragging == 0) {
+            _shown = overshoot;
+            for (y in [_bezier.y1, _bezier.y2]) {
+                _shown = Math.max(_shown, Math.max(y - 1, -y));
+            }
         }
         var g:ComponentGraphics = componentGraphics;
         g.clear();
@@ -173,7 +180,11 @@ class CurveEditor extends Canvas {
     }
 
     private function stopDragging() {
+        var wasDragging = _dragging != 0;
         _dragging = 0;
+        if (wasDragging && _isDisposed == false) {
+            redraw();
+        }
         Screen.instance.unregisterEvent(MouseEvent.MOUSE_MOVE, onCurveMouseMove);
         Screen.instance.unregisterEvent(MouseEvent.MOUSE_UP, onCurveMouseUp);
     }
@@ -183,7 +194,7 @@ class CurveEditor extends Canvas {
             return;
         }
         var pointX = MathUtil.clamp((x - areaLeft()) / areaWidth(), 0, 1);
-        var pointY = MathUtil.clamp((areaBottom() - y) / areaHeight(), -overshoot, 1 + overshoot);
+        var pointY = MathUtil.clamp((areaBottom() - y) / areaHeight(), -_shown, 1 + _shown);
         if (snap > 0) {
             pointX = MathUtil.clamp(Math.round(pointX / snap) * snap, 0, 1);
             pointY = Math.round(pointY / snap) * snap;
