@@ -153,7 +153,7 @@ class CurveEditor extends Canvas {
         _dragging = distance(x, y, _bezier.x1, _bezier.y1) <= distance(x, y, _bezier.x2, _bezier.y2) ? 1 : 2;
         Screen.instance.registerEvent(MouseEvent.MOUSE_MOVE, onCurveMouseMove);
         Screen.instance.registerEvent(MouseEvent.MOUSE_UP, onCurveMouseUp);
-        drag(x, y);
+        dragPoint(x, y);
     }
 
     private function distance(x:Float, y:Float, pointX:Float, pointY:Float):Float {
@@ -163,7 +163,7 @@ class CurveEditor extends Canvas {
     }
 
     private function onCurveMouseMove(event:MouseEvent) {
-        drag(event.screenX - screenLeft, event.screenY - screenTop);
+        dragPoint(event.screenX - screenLeft, event.screenY - screenTop);
     }
 
     private function onCurveMouseUp(_) {
@@ -176,7 +176,7 @@ class CurveEditor extends Canvas {
         Screen.instance.unregisterEvent(MouseEvent.MOUSE_UP, onCurveMouseUp);
     }
 
-    private function drag(x:Float, y:Float) {
+    private function dragPoint(x:Float, y:Float) {
         if (_dragging == 0) {
             return;
         }
