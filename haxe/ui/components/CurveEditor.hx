@@ -114,7 +114,9 @@ class CurveEditor extends Canvas {
     private inline function toY(y:Float):Float return areaBottom() - y * areaHeight();
 
     private function redraw() {
-        if (width == null || width <= 0 || height == null || height <= 0 || componentGraphics == null) {
+        var w:Null<Float> = width;
+        var h:Null<Float> = height;
+        if (w == null || w <= 0 || h == null || h <= 0 || componentGraphics == null) {
             return;
         }
         var g:ComponentGraphics = componentGraphics;

@@ -65,7 +65,8 @@ class Toolbar extends HBox {
     }
 
     public function updateOverflow() {
-        if (isReady == false || width == null || width <= 0) {
+        var w:Null<Float> = width;
+        if (isReady == false || w == null || w <= 0) {
             return;
         }
         var items = [for (child in childComponents) if (child != _more && (child.hidden == false || _overflowed.indexOf(child) != -1)) child];
