@@ -63,6 +63,32 @@ private class SelectedBehaviour extends DataBehaviour {
         }
         return checkbox.selected;
     }
+
+    // the items of a menu that was never opened aren't ready, so nothing would validate them until then
+    public override function set(value:Variant) {
+        var checkbox:CheckBox = _component.findComponent(CheckBox, false);
+        if (checkbox == null) {
+            super.set(value);
+            return;
+        }
+
+        _previousValue = _value;
+        _value = value;
+        if (checkbox.selected == value) {
+            return;
+        }
+
+        checkbox.selected = value;
+        if (checkbox.isReady == false) {
+            Toolkit.callLater(applyNow.bind(checkbox));
+        }
+    }
+
+    private function applyNow(checkbox:CheckBox) {
+        if (@:privateAccess _component._isDisposed == false) {
+            @:privateAccess checkbox.behaviours.validateData();
+        }
+    }
 }
 
 //***********************************************************************************************************
