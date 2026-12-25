@@ -1536,25 +1536,19 @@ class ComponentBase extends ComponentSurface implements IClonable<ComponentBase>
     @:dox(group = "Invalidation related properties and methods")
     public function syncComponentValidation(nextFrame:Bool = true) {
         var count:Int = 0;
-        while (isComponentInvalid()) {
+        // something that was destroyed has nothing left to validate, and calls made for the next frame can still ask for it
+        while (_isDisposed == false && isComponentInvalid()) {
             validateComponent(nextFrame);
 
             for (child in childComponents) {
                 child.syncComponentValidation(nextFrame);
             }
 
-            if (++count >= 10) {
-                if (this._isDisposed) {
-                    #if debug
-                    trace('There was a problem validating this component as it has already been destroyed (${Type.getClassName(Type.getClass(this))}#${this.id})');
-                    #end
-                    throw 'There was a problem validating this component as it has already been destroyed (${Type.getClassName(Type.getClass(this))}#${this.id})';
-                } else {
-                    #if debug
-                    trace('The syncValidation returned too many times during validation. This may be an infinite loop. Try to avoid doing anything that calls invalidate() during validation (${Type.getClassName(Type.getClass(this))}#${this.id}).');
-                    #end
-                    throw 'The syncValidation returned too many times during validation. This may be an infinite loop. Try to avoid doing anything that calls invalidate() during validation (${Type.getClassName(Type.getClass(this))}#${this.id}).';
-                }
+            if (++count >= 10 && _isDisposed == false) {
+                #if debug
+                trace('The syncValidation returned too many times during validation. This may be an infinite loop. Try to avoid doing anything that calls invalidate() during validation (${Type.getClassName(Type.getClass(this))}#${this.id}).');
+                #end
+                throw 'The syncValidation returned too many times during validation. This may be an infinite loop. Try to avoid doing anything that calls invalidate() during validation (${Type.getClassName(Type.getClass(this))}#${this.id}).';
             }
         }
     }
