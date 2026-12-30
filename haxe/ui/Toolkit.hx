@@ -1,6 +1,7 @@
 package haxe.ui;
 
 import haxe.ui.backend.ToolkitOptions;
+import haxe.ui.core.InteractiveComponent;
 import haxe.ui.core.Platform;
 import haxe.ui.core.Screen;
 import haxe.ui.events.KeyboardEvent;
@@ -102,6 +103,10 @@ class Toolkit {
 
     private static function onKeyDown(event:KeyboardEvent) {
         if (event.keyCode == Platform.instance.KeyTab) {
+            var focused = FocusManager.instance.focus;
+            if ((focused is InteractiveComponent) && cast(focused, InteractiveComponent).takesTab) {
+                return;
+            }
             if (event.shiftKey == false) {
                 FocusManager.instance.focusNext();
             } else {

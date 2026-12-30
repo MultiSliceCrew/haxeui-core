@@ -78,6 +78,8 @@ class InteractiveComponent extends Component implements IFocusable implements IV
         return value;
     }
 
+    public var takesTab:Bool = false;
+
     private var _autoFocus:Bool = true;
     /**
      Whether this component is allowed to gain focus automatically 
